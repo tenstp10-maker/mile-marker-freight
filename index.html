@@ -147,23 +147,23 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const bump=(w,c,s)=>Math.exp(-(((w-c)/s)**2));
 const pick=a=>a[Math.floor(R()*a.length)];
-const C={WEEKS:26,CON:13,START:150000,DEPOT:2000,CHARGE:25,GUAR:24,STOPH:.6,LOADH:1,PITCH:600,HIRE:{Std:1500,CDL:2500},
+const C={YARD:400,PERROUTE:250,WEEKS:26,CON:13,START:150000,DEPOT:2000,CHARGE:25,GUAR:24,STOPH:.6,LOADH:1,PITCH:600,HIRE:{Std:1500,CDL:2500},
   UP:{routing:28000,telem:22000,benefits:15000},BENWK:70,MISSLOAD:400};
 const VT={
   van:{name:'Cargo van',short:'Van',cap:6,mpg:16,maint:.11,lease:300,ins:60,lic:'Std',setup:800,wear:500,pre:'V'},
   box:{name:'Box truck',short:'Box',cap:14,mpg:9,maint:.17,lease:520,ins:100,lic:'Std',setup:1500,wear:420,pre:'B'},
   rig:{name:'Tractor-trailer',short:'Rig',cap:26,mpg:6.5,maint:.24,lease:1000,ins:180,lic:'CDL',setup:3000,wear:650,pre:'T'}};
 const DEPOTS=[
-  {id:'home',name:'Mile Marker depot',town:'Tri-County',price:0,fixed:2000,blurb:'Your home terminal.'},
+  {id:'home',name:'Mile Marker depot',town:'Tri-County',price:70000,fixed:2000,blurb:'A busy tri-county hub: a downtown loop, suburbs, a lake, farm valleys, mountain towns and an interstate DC line.'},
   {id:'hc',name:'Harbor City terminal',town:'Harbor City',price:85000,fixed:1500,blurb:'A port city down the coast: dense metro stores, beach towns, farm country inland and an import distribution center.'},
   {id:'rb',name:'Ridgeback yard',town:'Ridgeback',price:55000,fixed:1100,blurb:'A high-plains crossroads town: a few local stores, long fast miles and a big regional DC on the border line.'}];
 const ROUTES=[
-  {id:'dt',dep:'home',price:0,name:'Downtown Loop',short:'Downtown',miles:34,speed:22,noRig:true,blurb:'Tight docks and alleys downtown. No tractor-trailers.'},
-  {id:'rv',dep:'home',price:0,name:'Riverside Run',short:'Riverside',miles:76,speed:38,blurb:'Suburban strip centers along the river road.'},
-  {id:'ls',dep:'home',price:0,name:'Lakeshore',short:'Lakeshore',miles:118,speed:42,blurb:'Resort towns that get busy in summer.'},
-  {id:'nv',dep:'home',price:0,name:'North Valley',short:'N. Valley',miles:148,speed:45,blurb:'Farm towns and a building supply yard up the valley.'},
-  {id:'mt',dep:'home',price:0,name:'Mountain Towns',short:'Mountain',miles:236,speed:38,blurb:'Long climbs to small stores. Few pallets, high rates.'},
-  {id:'is',dep:'home',price:0,name:'Interstate Line',short:'Interstate',miles:390,speed:56,blurb:'Distribution centers two states over. Built for big rigs.'},
+  {id:'dt',dep:'home',price:10000,name:'Downtown Loop',short:'Downtown',miles:34,speed:22,noRig:true,blurb:'Tight docks and alleys downtown. No tractor-trailers.'},
+  {id:'rv',dep:'home',price:14000,name:'Riverside Run',short:'Riverside',miles:76,speed:38,blurb:'Suburban strip centers along the river road.'},
+  {id:'ls',dep:'home',price:16000,name:'Lakeshore',short:'Lakeshore',miles:118,speed:42,blurb:'Resort towns that get busy in summer.'},
+  {id:'nv',dep:'home',price:16000,name:'North Valley',short:'N. Valley',miles:148,speed:45,blurb:'Farm towns and a building supply yard up the valley.'},
+  {id:'mt',dep:'home',price:15000,name:'Mountain Towns',short:'Mountain',miles:236,speed:38,blurb:'Long climbs to small stores. Few pallets, high rates.'},
+  {id:'is',dep:'home',price:26000,name:'Interstate Line',short:'Interstate',miles:390,speed:56,blurb:'Distribution centers two states over. Built for big rigs.'},
   {id:'pc',dep:'hc',price:15000,name:'Port Commerce Loop',short:'Port Loop',miles:42,speed:24,noRig:true,blurb:'Old warehouse district by the docks. No tractor-trailers.'},
   {id:'cs',dep:'hc',price:18000,name:'Coastal Highway',short:'Coastal',miles:132,speed:46,blurb:'Beach towns up the coast road, busiest in summer.'},
   {id:'ib',dep:'hc',price:16000,name:'Inland Belt',short:'Inland',miles:188,speed:44,blurb:'Farm towns and a building supply yard behind the coastal hills.'},
@@ -188,19 +188,19 @@ const KIND={
   sport:{l:'Outdoor goods',s:w=>1+.3*bump(w,24,6)+.2*bump(w,47,3)},
   dc:{l:'Distribution center',s:w=>1+.3*bump(w,45,5)}};
 const STORES=[
-  ['cornerstone','Cornerstone Hardware','hardware','dt',9,77,1,82],['brightside','Brightside Office Supply','office','dt',6,75,1,80],['metro','Metro Paint & Coatings','paint','dt',7,79,1,78],['uptown','Uptown Home Goods','home','dt',8,77,0],
-  ['riverbend','Riverbend Home Center','hardware','rv',18,86,1,80],['lakeside','Lakeside Auto Parts','auto','rv',8,88,1,76],['greenleaf','Greenleaf Garden Supply','garden','rv',10,84,1,80],['harbor','Harbor Tile & Floor','tile','rv',9,88,0],
-  ['shoreline','Shoreline Hardware','hardware','ls',10,97,1,78],['bayview','Bayview Furniture Outlet','furniture','ls',9,99,1,76],['dockside','Dockside Marine Supply','marine','ls',6,101,1,80],['northpoint','Northpoint Appliance','appliance','ls',8,97,0],
-  ['kessler','Kessler Tool Supply','tools','nv',10,101,1,68],['valleyfarm','Valley Farm & Fleet','farm','nv',14,99,1,70],['pineridge','Pine Ridge Building Supply','lumber','nv',12,103,0],
-  ['summit','Summit Hardware','hardware','mt',6,132,1,70],['timberline','Timberline Outfitters','sport','mt',5,130,0],['crestview','Crestview Auto Parts','auto','mt',5,127,0],['highpass','Highpass Building Supply','lumber','mt',8,134,0],
-  ['granite','Granite Bay Home Distribution','dc','is',48,90,1,80],
-  ['pier9','Pier 9 Hardware','hardware','pc',12,80,0,0,1],['wharfside','Wharfside Stationers','office','pc',8,78,0,0,1],['saltline','Saltline Paint Co.','paint','pc',7,82,0],['bayfront','Bayfront Home & Bath','home','pc',10,80,0],
-  ['gullpoint','Gull Point Marine','marine','cs',9,98,0,0,1],['seacliff','Seacliff Hardware','hardware','cs',11,96,0,0,1],['tidewater','Tidewater Furniture','furniture','cs',10,98,0],['sandbar','Sandbar Outdoor','sport','cs',6,100,0],
-  ['fairhaven','Fairhaven Farm Supply','farm','ib',12,104,0,0,1],['crossroads','Crossroads Auto Parts','auto','ib',8,102,0],['brookstone','Brookstone Building Supply','lumber','ib',12,108,0],['millbrook','Millbrook Appliance','appliance','ib',7,104,0],
-  ['hcimport','Harbor City Import DC','dc','pd',44,86,0,0,1],['meridian','Meridian Tool Warehouse','dc','pd',22,84,0],
-  ['redmesa','Red Mesa Hardware','hardware','rt',8,76,0,0,1],['canyon','Canyon Office Supply','office','rt',5,74,0],['sunbaked','Sunbaked Garden Center','garden','rt',9,74,0,0,1],
-  ['prairie','Prairie Fleet & Farm','farm','hp',14,110,0,0,1],['windmill','Windmill Lumber','lumber','hp',10,112,0],['dustytrail','Dusty Trail Auto','auto','hp',6,108,0],
-  ['rbdc','Ridgeback Regional DC','dc','mx',52,88,0,0,1],['sierra','Sierra Appliance Hub','dc','mx',18,86,0],['keystone','Keystone Office Warehouse','dc','is',20,88,0]];
+  ['cornerstone','Cornerstone Hardware','hardware','dt',9,89,1,82],['brightside','Brightside Office Supply','office','dt',6,86,1,80],['metro','Metro Paint & Coatings','paint','dt',7,91,1,78],['uptown','Uptown Home Goods','home','dt',8,89,0],
+  ['riverbend','Riverbend Home Center','hardware','rv',18,99,1,80],['lakeside','Lakeside Auto Parts','auto','rv',8,101,1,76],['greenleaf','Greenleaf Garden Supply','garden','rv',10,97,1,80],['harbor','Harbor Tile & Floor','tile','rv',9,101,0],
+  ['shoreline','Shoreline Hardware','hardware','ls',10,112,1,78],['bayview','Bayview Furniture Outlet','furniture','ls',9,114,1,76],['dockside','Dockside Marine Supply','marine','ls',6,116,1,80],['northpoint','Northpoint Appliance','appliance','ls',8,112,0],
+  ['kessler','Kessler Tool Supply','tools','nv',10,116,1,68],['valleyfarm','Valley Farm & Fleet','farm','nv',14,114,1,70],['pineridge','Pine Ridge Building Supply','lumber','nv',12,118,0],
+  ['summit','Summit Hardware','hardware','mt',6,152,1,70],['timberline','Timberline Outfitters','sport','mt',5,150,0],['crestview','Crestview Auto Parts','auto','mt',5,146,0],['highpass','Highpass Building Supply','lumber','mt',8,154,0],
+  ['granite','Granite Bay Home Distribution','dc','is',48,103,1,80],
+  ['pier9','Pier 9 Hardware','hardware','pc',12,92,0,0,1],['wharfside','Wharfside Stationers','office','pc',8,90,0,0,1],['saltline','Saltline Paint Co.','paint','pc',7,94,0],['bayfront','Bayfront Home & Bath','home','pc',10,92,0],
+  ['gullpoint','Gull Point Marine','marine','cs',9,113,0,0,1],['seacliff','Seacliff Hardware','hardware','cs',11,110,0,0,1],['tidewater','Tidewater Furniture','furniture','cs',10,113,0],['sandbar','Sandbar Outdoor','sport','cs',6,115,0],
+  ['fairhaven','Fairhaven Farm Supply','farm','ib',12,120,0,0,1],['crossroads','Crossroads Auto Parts','auto','ib',8,117,0],['brookstone','Brookstone Building Supply','lumber','ib',12,124,0],['millbrook','Millbrook Appliance','appliance','ib',7,120,0],
+  ['hcimport','Harbor City Import DC','dc','pd',44,99,0,0,1],['meridian','Meridian Tool Warehouse','dc','pd',22,97,0],
+  ['redmesa','Red Mesa Hardware','hardware','rt',8,87,0,0,1],['canyon','Canyon Office Supply','office','rt',5,85,0],['sunbaked','Sunbaked Garden Center','garden','rt',9,85,0,0,1],
+  ['prairie','Prairie Fleet & Farm','farm','hp',14,126,0,0,1],['windmill','Windmill Lumber','lumber','hp',10,129,0],['dustytrail','Dusty Trail Auto','auto','hp',6,124,0],
+  ['rbdc','Ridgeback Regional DC','dc','mx',52,101,0,0,1],['sierra','Sierra Appliance Hub','dc','mx',18,99,0],['keystone','Keystone Office Warehouse','dc','is',20,101,0]];
 const FIRST=['Alex','Jordan','Sam','Priya','Luis','Kim','Andre','Nina','Omar','Grace','Tyrell','Hana','Victor','Rae','Colin','Mei','Darius','Lena','Jamal','Ines','Wes','Tara','Diego','Joy','Bo','Carmen','Eli','Fatima','Gus','Ivy'];
 const LAST=['Okafor','Brandt','Nguyen','Silva','Kowalski','Reyes','Fischer','Mahoney','Patel','Lindqvist','Castillo','Haddad','Morrow','Tanaka','Bishop','Varga','Quinn','Adeyemi','Holt','Serrano','Pike','Navarro','Osei','Larkin'];
 const TOWNS=['Port Ellery','Ashby Crossing','Fenwick','Granger Flats','Oldbridge','Mercer Gap','Halverton','Quarry Hill','Sable Point','Tamsin','Cobb Station','Wrenfield','Dunmore Bend','Kestrel Ridge'];
@@ -211,16 +211,17 @@ const route=id=>ROUTES.find(r=>r.id===id);
 const depot=id=>DEPOTS.find(d=>d.id===id);
 const owns=(g,rid)=>g.own.includes(rid);
 const ownedRoutes=g=>ROUTES.filter(r=>owns(g,r.id));
-const mkStore=([id,name,kind,rt,base,rate,signed,sat,anchor])=>({id,name,kind,route:rt,base,rate,list:rate,mult:1,signed:!!signed,sat:sat||70,left:signed?4+Math.floor(R()*10):0,last:null,anchor:!!anchor});
+const mkStore=([id,name,kind,rt,base,rate,signed,sat,anchor])=>({id,name,kind,route:rt,base,rate,list:rate,mult:1,signed:!!signed,sat:sat||70,left:signed?4+Math.floor(R()*10):0,last:null,anchor:!!(anchor||(rt&&['dt','rv','ls','nv','mt','is'].includes(rt)&&signed))});
 function migrate(g){if(!g.deps){g.deps=['home'];g.own=ROUTES.filter(r=>r.dep==='home').map(r=>r.id)}
   for(const st of STORES)if(!g.stores.find(x=>x.id===st[0]))g.stores.push(mkStore(st));
-  for(const x of g.stores)if(x.anchor==null){const st=STORES.find(y=>y[0]===x.id);x.anchor=!!(st&&st[8])}
+  for(const x of g.stores)if(x.anchor==null){const st=STORES.find(y=>y[0]===x.id);x.anchor=!!(st&&(st[8]||(['dt','rv','ls','nv','mt','is'].includes(st[3])&&st[6])))}
   for(const v of g.veh)v.depot=v.depot||'home';for(const d of g.drv)d.depot=d.depot||'home';return g}
 function buyDepot(g,id){const D=depot(id);if(!D||g.deps.includes(id)||g.cash<D.price)return false;book(g,'prop',D.price);g.deps.push(id);
-  log(g,'deal',`Bought ${D.name}`,`${money0(D.price)} for the yard in ${D.town}, plus ${money0(D.fixed)}/wk overhead. Buy a route there to get anchor stores, then lease vehicles and hire drivers for it.`,'Each depot runs its own fleet and drivers. Vehicles can only run routes out of the depot they are based at.');return true}
+  log(g,'deal',`Bought ${D.name}`,`${money0(D.price)} for the yard in ${D.town}, plus ${money0(C.YARD)}/wk overhead and ${money0(C.PERROUTE)}/wk for each route you run there. Buy a route there to get anchor stores, then lease vehicles and hire drivers for it.`,'Each depot runs its own fleet and drivers. Vehicles can only run routes out of the depot they are based at.');return true}
 function buyRoute(g,rid){const r=route(rid);if(!r||owns(g,rid)||!g.deps.includes(r.dep)||g.cash<r.price)return false;book(g,'prop',r.price);g.own.push(rid);
   const an=g.stores.filter(x=>x.route===rid&&x.anchor);for(const x of an){x.signed=true;x.sat=75;x.left=C.CON;x.rate=x.list}
   log(g,'deal',`Bought ${r.name}`,`Route rights cost ${money0(r.price)}. ${an.map(x=>x.name).join(' and ')} signed on as anchor stores, about ${Math.round(sum(an.map(x=>storeMean(x,g.week))))} pallets a week. Put a truck on it before they miss deliveries.`,'The rest of the route\'s stores are prospects you can pitch or win by offer.');return true}
+function depFixed(g,id){return C.YARD+C.PERROUTE*g.own.filter(r=>route(r).dep===id).length}
 const money0=n=>'$'+Math.round(n).toLocaleString('en-US');
 function book(g,f,a){g.cur[f]=(g.cur[f]||0)+a;g.ytd[f]=(g.ytd[f]||0)+a;g.cash-=a}
 function earn(g,f,a){g.cur[f]=(g.cur[f]||0)+a;g.ytd[f]=(g.ytd[f]||0)+a;g.cash+=a}
@@ -305,7 +306,7 @@ function step(g,quiet){
   for(const d of [...g.drv]){const p=d.morale<45?(45-d.morale)/80:.003;
     if(R()<p){g.drv=g.drv.filter(x=>x!==d);const v=g.veh.find(x=>x.driver===d.id);if(v)v.driver=null;c.quits++;g.quits=(g.quits||0)+1;
       if(!quiet)log(g,'bad',`${d.name} quit`,`${v?v.unit+' has no driver now.':'They were not assigned.'} ${d.morale<45?`Morale was ${Math.round(d.morale)}/100.`:'They moved out of state.'}`,d.morale<45?`They earned $${d.wage.toFixed(2)}/hr against a market rate of $${wageMkt(g,d.lic).toFixed(2)}. Pay below market and long weeks push drivers to rivals.`:null)}}
-  book(g,'fixed',sum(g.deps.map(id=>depot(id).fixed)));
+  book(g,'fixed',sum(g.deps.map(id=>depFixed(g,id))));
   if(g.up.benefits)book(g,'benefits',C.BENWK*g.drv.length);
   // store contracts
   for(const s of g.stores){if(!s.signed)continue;s.left--;
@@ -357,31 +358,43 @@ function events(g){
 }
 
 function newGame(){
-  const g={week:-11,cash:C.START,rep:70,pol:{hrs:50},up:{},fx:[],offers:[],veh:[],drv:[],pool:[],loads:[],spot:[],quits:0,
-    stores:STORES.map(mkStore),deps:['home'],own:ROUTES.filter(r=>r.dep==='home').map(r=>r.id),
-    mkt:{s:1.02,lab:1,diesel:3.82},mh:[],hist:[],feed:[],ytd:{},cur:{},nid:1,over:false};
+  const home=pick(DEPOTS).id,cash=Math.round((40000+R()*30000)/1000)*1000;
+  const g={week:-11,cash,startCash:cash,rep:70,pol:{hrs:50},up:{},fx:[],offers:[],veh:[],drv:[],pool:[],loads:[],spot:[],quits:0,
+    stores:STORES.map(mkStore),deps:[home],own:[],
+    mkt:{s:.9+R()*.2,lab:.95+R()*.1,diesel:3.5+R()*.7},mh:[],hist:[],feed:[],ytd:{},cur:{},nid:1,over:false};
+  for(const x of g.stores){x.signed=false;x.left=0}
   for(let i=0;i<12;i++){market(g);g.week++}
-  g.week=1;
-  const V=(type,unit,cond,route)=>{const v={id:g.nid++,type,unit,cond,route,depot:'home',driver:null,down:0,shop:false,last:null};g.veh.push(v);return v};
-  const D=(name,lic,exp,safety,wage,morale)=>{const d={id:g.nid++,name,lic,exp,safety,wage,morale,depot:'home',hired:0,last:null};g.drv.push(d);return d};
-  V('van','V-101',82,'dt').driver=D('Rosa Delgado','Std',6,82,20.5,66).id;
-  V('van','V-102',64,null);
-  V('box','B-201',75,'rv').driver=D('Marcus Webb','Std',9,76,21.5,70).id;
-  V('box','B-202',58,'ls').driver=D('Tom Ashby','Std',3,61,18.75,52).id;
-  V('rig','T-301',80,'is').driver=D('Dee Pruitt','CDL',14,88,27,58).id;
+  g.week=1;g.ss={w:1,worth:cash};
+  // a small market: two routes at the home depot, never the long DC line
+  const rs=ROUTES.filter(r=>r.dep===home),small=rs.filter(r=>r.miles<300).sort(()=>R()-.5),own=small.slice(0,2);
+  g.own=own.map(r=>r.id);
+  // contracts already secured: anchors plus a random pick of the rest
+  let won=0;for(const r of own)for(const x of g.stores.filter(y=>y.route===r.id)){
+    if(x.anchor||R()<.5){x.signed=true;x.sat=Math.round(55+R()*30);x.left=3+Math.floor(R()*10);x.rate=Math.round(x.list*(.95+R()*.08));won++}}
+  for(const r of own)if(!signedOn(g,r.id).length){const x=g.stores.find(y=>y.route===r.id);x.signed=true;x.sat=70;x.left=6;won++}
+  // vehicles: one per owned route, sized to it, plus spares so there are 1-3 driver openings
+  const units={van:101,box:201,rig:301},V=(type,route)=>{const v={id:g.nid++,type,unit:VT[type].pre+'-'+(units[type]++),cond:Math.round(55+R()*35),route,depot:home,driver:null,down:0,shop:false,last:null};g.veh.push(v);return v};
+  for(const r of own){const dem=demEst(g,r);V(r.noRig||r.miles<60?(dem>14?'box':'van'):(dem>20?'box':R()<.5?'box':'van'),r.id)}
+  const openings=1+Math.floor(R()*3),nDrv=Math.max(1,Math.min(2,g.veh.length+1-openings));
+  while(g.veh.length<nDrv+openings)V('van',null);
+  const order=[...g.veh].sort((a,b)=>(b.route?1:0)-(a.route?1:0)||R()-.5);
+  for(let i=0;i<nDrv;i++){const v=order[i],mk=d=>wageMkt(g,d);const d=mkDriver(g,VT[v.type].lic==='CDL'?'CDL':(R()<.25?'CDL':'Std'));
+    const dd={id:d.id,name:d.name,lic:d.lic,exp:d.exp,safety:d.safety,wage:Math.round(mk(d.lic)*(.88+R()*.2)*4)/4,morale:Math.round(35+R()*50),depot:home,hired:0,last:null};g.drv.push(dd);v.driver=dd.id}
   refresh(g);
-  log(g,'info','You now run Mile Marker Freight','You inherit a depot, five leased vehicles, four drivers and contracts with 13 stores across six routes. The owners want the most cash and the best on-time record after 26 weeks.','Inherited problems: North Valley and Mountain Towns have paying stores but no truck on them, van V-102 has no driver, and Tom Ashby is paid well below market. Open the Fleet and Drivers tabs first.');
+  const D=depot(home),low=g.drv.filter(d=>d.morale<50),unserved=own.filter(r=>!g.veh.some(v=>v.route===r.id&&v.driver));
+  log(g,'info',`You start a small carrier out of ${D.name}`,`${money0(cash)} in the bank, ${g.veh.length} leased vehicles, ${g.drv.length} driver${g.drv.length>1?'s':''}, and ${won} store contract${won>1?'s':''} on ${own.map(r=>r.name).join(' and ')}. Grow the company: win stores, buy routes and depots, and add trucks and drivers as the freight comes in.`,
+    [`${openings} vehicle${openings>1?'s have':' has'} no driver: hire on the Drivers tab.`,unserved.length?`${unserved.map(r=>r.name).join(' and ')} ${unserved.length>1?'have':'has'} paying stores but no driver yet.`:'',low.length?`${low.map(d=>d.name).join(' and ')} ${low.length>1?'are':'is'} unhappy (morale under 50). Check pay against the market.`:''].filter(Boolean).join(' '));
   return g;
 }
 function grade(g){
-  const ss=g.ss||{w:1,worth:C.START},h=g.hist.filter(x=>x.w>=ss.w),dem=sum(h.map(x=>x.dem)),fill=dem?sum(h.map(x=>x.del))/dem:1;
+  const ss=g.ss||{w:1,worth:g.startCash||C.START},h=g.hist.filter(x=>x.w>=ss.w),dem=sum(h.map(x=>x.dem)),fill=dem?sum(h.map(x=>x.del))/dem:1;
   const worth=g.cash+.6*(g.ytd.capex||0)+.9*(g.ytd.prop||0),gain=worth-ss.worth,op=sum(h.map(x=>x.profit));
-  let gr='D';if(gain>=140000&&fill>=.97)gr='A';else if(gain>=95000&&fill>=.94)gr='B';else if(gain>=55000)gr='C';
+  let gr='D';if(gain>=90000&&fill>=.97)gr='A';else if(gain>=50000&&fill>=.94)gr='B';else if(gain>=20000)gr='C';
   return{worth,gain,fill,gr,op,season:g.season||1,from:ss.w,to:g.week-1};
 }
 function extend(g){const s=grade(g);g.seasons=(g.seasons||[]).concat([s]);g.ss={w:g.week,worth:s.worth};g.end=endW(g)+C.WEEKS;g.season=(g.season||1)+1;g.over=false;
   log(g,'info',`Season ${g.season} begins`,`Your company, cash, fleet, drivers and contracts carry over. Play on to week ${g.end} for another season grade.`,'Each season is graded on the net worth you add during it and that season\'s on-time rate, so a strong first season does not carry the second.')}
-return{extend,endW,DEPOTS,depot,owns,ownedRoutes,migrate,buyDepot,buyRoute,C,VT,ROUTES,KIND,newGame,step,book,earn,log,sum,fxOn,wageMkt,spotRate,fuelPrice,storeMean,signedOn,tripH,canDrive,canRun,drvOf,spotH,capEst,demEst,freeEst,mkDriver,grade,route};
+return{depFixed,extend,endW,DEPOTS,depot,owns,ownedRoutes,migrate,buyDepot,buyRoute,C,VT,ROUTES,KIND,newGame,step,book,earn,log,sum,fxOn,wageMkt,spotRate,fuelPrice,storeMean,signedOn,tripH,canDrive,canRun,drvOf,spotH,capEst,demEst,freeEst,mkDriver,grade,route};
 })();
 </script>
 
@@ -395,6 +408,7 @@ const kmoney=n=>Math.abs(n)>=1e6?(n<0?'−$':'$')+(Math.abs(n)/1e6).toFixed(2)+'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='milemarker-v1';
 let g,tab='dash',confirm=null,dep='home';
+const homeDep=()=>{dep=g.deps[0]};
 const depVeh=()=>g.veh.filter(v=>v.depot===dep);
 const depDrv=()=>g.drv.filter(d=>d.depot===dep);
 const depRoutes=()=>ROUTES.filter(r=>r.dep===dep);
@@ -413,7 +427,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(g))}catch(e){}}
 function start(data){
   g=data&&data.week?data:null;
   if(!g){try{const s=localStorage.getItem(KEY);if(s)g=JSON.parse(s)}catch(e){g=null}}
-  if(!g||!g.pol||!g.veh)g=W.newGame();W.migrate(g);
+  if(!g||!g.pol||!g.veh)g=W.newGame();W.migrate(g);homeDep();
   window.claude?.hot?.snapshot?.(()=>g);
   renderAll();
 }
@@ -556,9 +570,9 @@ function paneRoutes(){
     <div class="scroll"><table><tbody>${ss.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span style="color:var(--mute)">${KIND[s.kind].l}${s.signed?` · ${s.left} wk left`:''}</span></td><td class="num">~${fmt(W.storeMean(s,g.week))} plt</td><td class="num">$${s.signed?s.rate:s.list}</td><td class="num">${s.signed?satChip(s.sat):`<button class="btn sm" data-act="pitch:${s.id}" ${s.pitched===g.week?'disabled':''}>${s.pitched===g.week?'Pitched':'Pitch'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`}).join('');
   const forSale=W.DEPOTS.filter(x=>!g.deps.includes(x.id)).map(x=>{const rs=ROUTES.filter(r=>r.dep===x.id),an=g.stores.filter(s=>rs.some(r=>r.id===s.route));
     return `<div class="unit" style="border-style:dashed"><div class="hd"><b>${esc(x.name)}</b><span>${esc(x.town)}</span><span class="chip dim">For sale</span></div><div>${esc(x.blurb)}</div>
-    <div>Price <b>${money(x.price)}</b> · overhead <b>${money(x.fixed)}/wk</b> · ${rs.length} routes for sale there (${rs.map(r=>`${r.name} ${money(r.price)}`).join(', ')}) · ${an.length} stores, about ${fmt(W.sum(an.map(s=>W.storeMean(s,g.week))))} pallets a week if you win them all.</div>
+    <div>Price <b>${money(x.price)}</b> · overhead <b>${money(C.YARD)}/wk + ${money(C.PERROUTE)} per route</b> · ${rs.length} routes for sale there (${rs.map(r=>`${r.name} ${money(r.price)}`).join(', ')}) · ${an.length} stores, about ${fmt(W.sum(an.map(s=>W.storeMean(s,g.week))))} pallets a week if you win them all.</div>
     <div class="acts"><button class="btn sm go" data-act="buydep:${x.id}" ${g.cash<x.price?'disabled':''}>Buy depot, ${money(x.price)}</button></div></div>`}).join('');
-  return `<h3>Locations</h3>${depBar()}<div class="unit" style="border-color:var(--yel)"><div class="hd"><b>${esc(D.name)}</b><span>${esc(D.town)}${dep==='home'?' · home terminal':''}</span></div><div>Overhead ${money(D.fixed)}/wk · ${DV.length} vehicles (${yard.length} parked in the yard${yard.length?': '+yard.map(v=>v.unit).join(', '):''}) · ${depDrv().length} drivers · diesel $${g.mkt.diesel.toFixed(2)}/gal</div></div>
+  return `<h3>Locations</h3>${depBar()}<div class="unit" style="border-color:var(--yel)"><div class="hd"><b>${esc(D.name)}</b><span>${esc(D.town)}${dep===g.deps[0]?' · home terminal':''}</span></div><div>Overhead ${money(W.depFixed(g,dep))}/wk · ${DV.length} vehicles (${yard.length} parked in the yard${yard.length?': '+yard.map(v=>v.unit).join(', '):''}) · ${depDrv().length} drivers · diesel $${g.mkt.diesel.toFixed(2)}/gal</div></div>
   <h4>Routes and stores</h4><p>Stores pay per pallet delivered. A missed pallet costs a $${C.CHARGE} chargeback and lowers that store's satisfaction. Pitch a prospect for ${money(C.PITCH)}; the odds rise with your reputation (now <b>${Math.round(pitchOdds()*100)}%</b>). Routes for sale come with anchor stores that sign when you buy.</p>
   <div class="units">${cards}</div>
   <h4>Expand: buy another depot</h4>${forSale?`<p>A new depot has its own fleet, drivers and routes. Depots and route rights count at 90% of their price in net worth.</p><div class="units">${forSale}</div>`:'<p>You own every depot on the map.</p>'}`;
@@ -628,7 +642,7 @@ function paneGuide(){
   <h4>Drivers</h4><p>Morale drifts toward a target set by pay versus the market rate, hours past 50, idleness and benefits. Each 1% under market costs about 3 morale points. Below 45, drivers start to quit. Safety score and miles set accident risk.</p>
   <h4>Stores</h4><p>Satisfaction rises with on-time weeks and falls with missed pallets. Under 25 a store cancels. At renewal, happy stores re-sign at a rate nudged toward the market; unhappy ones may leave or demand a discount. Seasonal stores (garden, marine, office) swing hard, so watch capacity before their peaks.</p>
   <h4>Expansion</h4><p>On the Locations tab you can buy another depot and then buy route rights there. Each route comes with anchor stores that sign on purchase; the rest are prospects. Every depot has its own overhead, fleet and drivers, and vehicles only run routes out of their own depot. Switch depots with the buttons at the top of the Dashboard, Fleet, Drivers and Locations tabs.</p>
-  <h4>Scoring</h4><p>After week 26 you are graded on the net worth you added (cash plus 60% of what you invested) and the season's on-time rate. Grade A needs about $140,000 added and 97% on time. You can then keep going for another 26-week season with the same company, graded the same way.</p>
+  <h4>Scoring</h4><p>After week 26 you are graded on the net worth you added (cash plus 60% of what you invested) and the season's on-time rate. Grade A needs about $90,000 added and 97% on time. You can then keep going for another 26-week season with the same company, graded the same way.</p>
   <p><button class="btn sm" data-act="new">${confirm==='new'?'Click again to wipe this game':'Start a new game'}</button></p>`;
 }
 
@@ -649,8 +663,8 @@ function insight(rows){const neg=rows.filter(r=>r[1]<0&&r[2]&&r[2].dem>0);
   return 'Every route made money last week.'}
 const cf=$('#cashfig');
 function drawCash(){const Wd=cf.clientWidth,H=cf.clientHeight;if(!Wd)return;
-  const h=hy(),pts=[{w:0,c:C.START}].concat(h.map(x=>({w:x.w,c:x.cash}))),l=48,r=14,t=12,b=22;
-  const mx=Math.max(C.START*2,...pts.map(p=>p.c))*1.05,mn=Math.min(0,...pts.map(p=>p.c));
+  const h=hy(),S0=g.startCash||C.START,pts=[{w:0,c:S0}].concat(h.map(x=>({w:x.w,c:x.cash}))),l=48,r=14,t=12,b=22;
+  const mx=Math.max(S0*2,...pts.map(p=>p.c))*1.05,mn=Math.min(0,...pts.map(p=>p.c));
   const X=w=>l+(Wd-l-r)*w/W.endW(g),Y=v=>t+(H-t-b)*(1-(v-mn)/(mx-mn));
   const d=pts.map((p,i)=>`${i?'L':'M'}${X(p.w)},${Y(p.c)}`).join(''),last=pts[pts.length-1];
   const tk=[mn,(mx+mn)/2,mx].map(v=>Math.round(v/50000)*50000);
@@ -665,7 +679,7 @@ function endModal(){$('#mbody').classList.remove('pane');
   const s=W.grade(g),past=(g.seasons||[]).map(x=>`<tr><td>Season ${x.season} (wk ${x.from}–${x.to})</td><td class="num">${x.gr} · ${money(x.gain)} added · ${(x.fill*100).toFixed(1)}%</td></tr>`).join('');
   $('#mbody').innerHTML=`<h2>Season ${s.season} review</h2><div class="grade">${s.gr}</div>
   <table><tbody><tr><td>Net worth added this season</td><td class="num"><b>${money(s.gain)}</b></td></tr><tr><td>Net worth now</td><td class="num">${money(s.worth)}</td></tr><tr><td>Operating profit this season</td><td class="num">${money(s.op)}</td></tr><tr><td>On-time delivery this season</td><td class="num">${(s.fill*100).toFixed(1)}%</td></tr><tr><td>Reputation</td><td class="num">${Math.round(g.rep)}/100</td></tr><tr><td>Stores under contract</td><td class="num">${g.stores.filter(x=>x.signed).length} of ${g.stores.length}</td></tr><tr><td>Fleet / drivers</td><td class="num">${g.veh.length} / ${g.drv.length}</td></tr><tr><td>Drivers who quit (all seasons)</td><td class="num">${g.quits||0}</td></tr>${past}</tbody></table>
-  <p style="color:var(--mute)">A needs about $140,000 net worth added with 97% on time; B $95,000 with 94%; C $55,000.</p>
+  <p style="color:var(--mute)">A needs about $90,000 net worth added with 97% on time; B $50,000 with 94%; C $20,000.</p>
   <p><button class="btn go" data-act="extend">Keep going: 26 more weeks</button> <button class="btn" data-act="new2">Start a new company</button> <button class="btn" data-act="close">Look around</button></p>`;
   $('#modal').classList.add('on');
 }
@@ -714,9 +728,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='unbook'){const L=g.spot.find(x=>x.id===+arg);if(L){g.spot=g.spot.filter(x=>x!==L);g.loads.push(L)}}
   if(a==='accept'){const o=g.offers.find(x=>x.id===+arg);if(o){const s=g.stores.find(x=>x.id===o.sid);s.signed=true;s.rate=o.rate;s.sat=75;s.left=C.CON;g.offers=g.offers.filter(x=>x!==o);W.log(g,'deal',`Signed ${s.name}`,`About ${fmt(W.storeMean(s,g.week))} pallets a week on ${W.route(s.route).name} at $${s.rate}/pallet. Make sure the route has room.`)}}
   if(a==='decline'){g.offers=g.offers.filter(x=>x.id!==+arg)}
-  if(a==='new'){if(!conf('new'))return;g=W.newGame();dep='home';$('#modal').classList.remove('on')}
+  if(a==='new'){if(!conf('new'))return;g=W.newGame();homeDep();$('#modal').classList.remove('on')}
   if(a==='extend'&&g.over){W.extend(g);$('#modal').classList.remove('on')}
-  if(a==='new2'){g=W.newGame();dep='home';$('#modal').classList.remove('on')}
+  if(a==='new2'){g=W.newGame();homeDep();$('#modal').classList.remove('on')}
   if(a==='close'&&!arg){$('#modal').classList.remove('on');return}
   renderAll();
 });
