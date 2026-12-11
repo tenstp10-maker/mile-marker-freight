@@ -196,7 +196,8 @@ function log(g,tag,title,text,note,extra){g.feed.unshift(Object.assign({id:g.nid
 function wageMkt(g,lic){return lic==='CDL'?28.5*g.mkt.lab:21*(.4+.6*g.mkt.lab)}
 function spotRate(g){return 2.4*g.mkt.s}
 function fuelPrice(g,type){return g.mkt.diesel*(type==='van'?.9:1)}
-const cal=w=>2*w-1;
+const cal=w=>((2*w-2)%52+52)%52+1;
+const endW=g=>g.end||C.WEEKS;
 function storeMean(s,w){return s.base*s.mult*KIND[s.kind].s(cal(w))}
 function signedOn(g,rid){return g.stores.filter(s=>s.route===rid&&s.signed)}
 function tripH(g,r){return r.miles/(r.speed*(fxOn(g,'storm')?.7:1))+Math.max(1,signedOn(g,r.id).length)*C.STOPH*(g.up.routing?.75:1)+C.LOADH}
@@ -289,7 +290,7 @@ function step(g,quiet){
   if(!quiet)events(g);
   market(g);refresh(g);
   g.cur={};
-  g.week++;if(g.week>C.WEEKS)g.over=true;
+  g.week++;if(g.week>endW(g))g.over=true;
 }
 
 function market(g){const m=g.mkt,w=cal(g.week+1);
@@ -317,7 +318,7 @@ function events(g){
   if(g.mkt.lab>1.08&&R()<.12){const low=g.drv.filter(d=>d.wage<wageMkt(g,d.lic)*.97);for(const d of low)d.morale=Math.max(0,d.morale-8);
     if(low.length)log(g,'risk','Rival carrier recruiting',`A competitor is calling your drivers. ${low.map(d=>d.name).join(', ')} ${low.length>1?'are':'is'} paid below market and listening.`)}
   const pros=g.stores.filter(s=>!s.signed&&!s.gone);
-  if(pros.length&&g.week<C.WEEKS-3&&R()<.08+g.rep/900){const s=pick(pros),rate=Math.round(s.list*(.93+R()*.12)*Math.sqrt(g.mkt.s));
+  if(pros.length&&g.week<endW(g)-3&&R()<.08+g.rep/900){const s=pick(pros),rate=Math.round(s.list*(.93+R()*.12)*Math.sqrt(g.mkt.s));
     const o={id:g.nid++,sid:s.id,name:s.name,rate,route:s.route};g.offers.push(o);
     log(g,'deal',`Contract offer: ${s.name}`,`${KIND[s.kind].l} on ${route(s.route).name}, about ${Math.round(storeMean(s,g.week))} pallets a week at $${rate}/pallet for ${C.CON} weeks. Answer before next week.`,null,{offer:o.id})}
 }
@@ -340,12 +341,14 @@ function newGame(){
   return g;
 }
 function grade(g){
-  const h=g.hist.filter(x=>x.w>=1),dem=sum(h.map(x=>x.dem)),fill=dem?sum(h.map(x=>x.del))/dem:1;
-  const worth=g.cash+.6*(g.ytd.capex||0);
-  let gr='D';if(worth>=C.START+140000&&fill>=.97)gr='A';else if(worth>=C.START+95000&&fill>=.94)gr='B';else if(worth>=C.START+55000)gr='C';
-  return{worth,fill,gr};
+  const ss=g.ss||{w:1,worth:C.START},h=g.hist.filter(x=>x.w>=ss.w),dem=sum(h.map(x=>x.dem)),fill=dem?sum(h.map(x=>x.del))/dem:1;
+  const worth=g.cash+.6*(g.ytd.capex||0),gain=worth-ss.worth,op=sum(h.map(x=>x.profit));
+  let gr='D';if(gain>=140000&&fill>=.97)gr='A';else if(gain>=95000&&fill>=.94)gr='B';else if(gain>=55000)gr='C';
+  return{worth,gain,fill,gr,op,season:g.season||1,from:ss.w,to:g.week-1};
 }
-return{C,VT,ROUTES,KIND,newGame,step,book,earn,log,sum,fxOn,wageMkt,spotRate,fuelPrice,storeMean,signedOn,tripH,canDrive,canRun,drvOf,spotH,capEst,demEst,freeEst,mkDriver,grade,route};
+function extend(g){const s=grade(g);g.seasons=(g.seasons||[]).concat([s]);g.ss={w:g.week,worth:s.worth};g.end=endW(g)+C.WEEKS;g.season=(g.season||1)+1;g.over=false;
+  log(g,'info',`Season ${g.season} begins`,`Your company, cash, fleet, drivers and contracts carry over. Play on to week ${g.end} for another season grade.`,'Each season is graded on the net worth you add during it and that season\'s on-time rate, so a strong first season does not carry the second.')}
+return{extend,endW,C,VT,ROUTES,KIND,newGame,step,book,earn,log,sum,fxOn,wageMkt,spotRate,fuelPrice,storeMean,signedOn,tripH,canDrive,canRun,drvOf,spotH,capEst,demEst,freeEst,mkDriver,grade,route};
 })();
 </script>
 
@@ -379,12 +382,13 @@ function start(data){
 
 function stats(){
   const h=lastH(),y=hy(),dem=W.sum(y.map(x=>x.dem)),fill=dem?W.sum(y.map(x=>x.del))/dem:null;
-  const wk=Math.min(g.week,C.WEEKS);
-  const season=['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Fall','Fall','Fall','Holiday peak','Winter'][Math.floor((2*wk-2)/4.34)]||'';
-  $('#sub').textContent=`Week ${wk} of ${C.WEEKS} · ${season}`;
+  const wk=Math.min(g.week,W.endW(g));
+  const season=['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Fall','Fall','Fall','Holiday peak','Winter'][Math.floor(((2*wk-2)%52)/4.34)]||'';
+  $('#sub').textContent=`${g.season>1?`Season ${g.season} · `:''}Week ${wk} of ${W.endW(g)} · ${season}`;
   $('#stats').innerHTML=[['Cash',kmoney(g.cash)],['Profit last week',y.length?kmoney(h.profit||0):'—'],['Profit to date',kmoney(W.sum(y.map(x=>x.profit)))],['On-time to date',fill==null?'—':(fill*100).toFixed(1)+'%'],['Reputation',Math.round(g.rep)+'/100']]
     .map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('');
   document.querySelectorAll('[data-act=next],[data-act=next4]').forEach(b=>b.disabled=g.over);
+  if(g.over&&!document.getElementById('reopen'))$('.adv').insertAdjacentHTML('beforeend','<button class="btn go" id="reopen" data-act="review">Season review</button>');if(!g.over)document.getElementById('reopen')?.remove();
 }
 
 /* ---------- map ---------- */
@@ -573,7 +577,7 @@ function paneGuide(){
   <h4>Costs</h4><p>Fuel = miles ÷ mpg × diesel. Maintenance per mile rises as condition falls. Leases, insurance and the ${C.GUAR}-hour driver guarantee are paid even when a truck sits. Overtime past 40 hours costs 1.5×.</p>
   <h4>Drivers</h4><p>Morale drifts toward a target set by pay versus the market rate, hours past 50, idleness and benefits. Each 1% under market costs about 3 morale points. Below 45, drivers start to quit. Safety score and miles set accident risk.</p>
   <h4>Stores</h4><p>Satisfaction rises with on-time weeks and falls with missed pallets. Under 25 a store cancels. At renewal, happy stores re-sign at a rate nudged toward the market; unhappy ones may leave or demand a discount. Seasonal stores (garden, marine, office) swing hard, so watch capacity before their peaks.</p>
-  <h4>Scoring</h4><p>After week 26 you are graded on net worth (cash plus 60% of what you invested) and the season's on-time rate. Grade A needs about ${money(C.START+140000)} and 97% on time.</p>
+  <h4>Scoring</h4><p>After week 26 you are graded on the net worth you added (cash plus 60% of what you invested) and the season's on-time rate. Grade A needs about $140,000 added and 97% on time. You can then keep going for another 26-week season with the same company, graded the same way.</p>
   <p><button class="btn sm" data-act="new">${confirm==='new'?'Click again to wipe this game':'Start a new game'}</button></p>`;
 }
 
@@ -596,25 +600,24 @@ const cf=$('#cashfig');
 function drawCash(){const Wd=cf.clientWidth,H=cf.clientHeight;if(!Wd)return;
   const h=hy(),pts=[{w:0,c:C.START}].concat(h.map(x=>({w:x.w,c:x.cash}))),l=48,r=14,t=12,b=22;
   const mx=Math.max(C.START*2,...pts.map(p=>p.c))*1.05,mn=Math.min(0,...pts.map(p=>p.c));
-  const X=w=>l+(Wd-l-r)*w/C.WEEKS,Y=v=>t+(H-t-b)*(1-(v-mn)/(mx-mn));
+  const X=w=>l+(Wd-l-r)*w/W.endW(g),Y=v=>t+(H-t-b)*(1-(v-mn)/(mx-mn));
   const d=pts.map((p,i)=>`${i?'L':'M'}${X(p.w)},${Y(p.c)}`).join(''),last=pts[pts.length-1];
   const tk=[mn,(mx+mn)/2,mx].map(v=>Math.round(v/50000)*50000);
   cf.innerHTML=`<svg>${tk.map(v=>`<line x1="${l}" x2="${Wd-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v/1000}k</text>`).join('')}
   <path d="${d}L${X(last.w)},${Y(Math.max(mn,0))}L${X(0)},${Y(Math.max(mn,0))}Z" fill="var(--yel)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--yel)" stroke-width="2.5"/>
   <circle cx="${X(last.w)}" cy="${Y(last.c)}" r="4.5" fill="var(--red)"/>
-  <text x="${l}" y="${H-5}" font-size="12" fill="var(--mute)">Week 1</text><text x="${Wd-r}" y="${H-5}" text-anchor="end" font-size="12" fill="var(--mute)">Week ${C.WEEKS}</text></svg>`}
+  <text x="${l}" y="${H-5}" font-size="12" fill="var(--mute)">Week 1</text><text x="${Wd-r}" y="${H-5}" text-anchor="end" font-size="12" fill="var(--mute)">Week ${W.endW(g)}</text></svg>`}
 const cashRO=new ResizeObserver(drawCash);cashRO.observe(cf);
 
 function showGuide(){$('#mbody').innerHTML=paneGuide()+'<p><button class="btn" data-act="close">Close</button></p>';$('#mbody').classList.add('pane');$('#modal').classList.add('on')}
 function endModal(){$('#mbody').classList.remove('pane');
-  const s=W.grade(g),y=hy(),op=W.sum(y.map(x=>x.profit));
-  $('#mbody').innerHTML=`<h2>Year-end review</h2><div class="grade">${s.gr}</div>
-  <table><tbody><tr><td>Net worth</td><td class="num"><b>${money(s.worth)}</b></td></tr><tr><td>Operating profit</td><td class="num">${money(op)}</td></tr><tr><td>On-time delivery</td><td class="num">${(s.fill*100).toFixed(1)}%</td></tr><tr><td>Reputation</td><td class="num">${Math.round(g.rep)}/100</td></tr><tr><td>Stores under contract</td><td class="num">${g.stores.filter(x=>x.signed).length} of ${g.stores.length}</td></tr><tr><td>Fleet / drivers</td><td class="num">${g.veh.length} / ${g.drv.length}</td></tr><tr><td>Drivers who quit</td><td class="num">${g.quits||0}</td></tr></tbody></table>
-  <p style="color:var(--mute)">A needs about ${money(C.START+140000)} net worth with 97% on time; B ${money(C.START+95000)} with 94%; C ${money(C.START+55000)}.</p>
-  <p><button class="btn go" data-act="new2">Play another year</button> <button class="btn" data-act="close">Look around</button></p>`;
+  const s=W.grade(g),past=(g.seasons||[]).map(x=>`<tr><td>Season ${x.season} (wk ${x.from}–${x.to})</td><td class="num">${x.gr} · ${money(x.gain)} added · ${(x.fill*100).toFixed(1)}%</td></tr>`).join('');
+  $('#mbody').innerHTML=`<h2>Season ${s.season} review</h2><div class="grade">${s.gr}</div>
+  <table><tbody><tr><td>Net worth added this season</td><td class="num"><b>${money(s.gain)}</b></td></tr><tr><td>Net worth now</td><td class="num">${money(s.worth)}</td></tr><tr><td>Operating profit this season</td><td class="num">${money(s.op)}</td></tr><tr><td>On-time delivery this season</td><td class="num">${(s.fill*100).toFixed(1)}%</td></tr><tr><td>Reputation</td><td class="num">${Math.round(g.rep)}/100</td></tr><tr><td>Stores under contract</td><td class="num">${g.stores.filter(x=>x.signed).length} of ${g.stores.length}</td></tr><tr><td>Fleet / drivers</td><td class="num">${g.veh.length} / ${g.drv.length}</td></tr><tr><td>Drivers who quit (all seasons)</td><td class="num">${g.quits||0}</td></tr>${past}</tbody></table>
+  <p style="color:var(--mute)">A needs about $140,000 net worth added with 97% on time; B $95,000 with 94%; C $55,000.</p>
+  <p><button class="btn go" data-act="extend">Keep going: 26 more weeks</button> <button class="btn" data-act="new2">Start a new company</button> <button class="btn" data-act="close">Look around</button></p>`;
   $('#modal').classList.add('on');
 }
-
 function renderAll(){stats();renderFeed();renderPane();save();}
 
 /* ---------- input ---------- */
@@ -634,6 +637,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   const conf=k=>{if(confirm===k){confirm=null;return true}confirm=k;if($('#modal').classList.contains('on')&&k==='new')showGuide();else renderPane();return false};
   if(a==='tab'){tab=arg;confirm=null;renderPane();window.scrollTo({top:0});return}
   if(a==='guide'){showGuide();return}
+  if(a==='review'){endModal();return}
   if(a==='next')return advance(1);
   if(a==='next4')return advance(4);
   if(a!=='new'&&a!=='ret'&&a!=='fire')confirm=null;
@@ -655,6 +659,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='accept'){const o=g.offers.find(x=>x.id===+arg);if(o){const s=g.stores.find(x=>x.id===o.sid);s.signed=true;s.rate=o.rate;s.sat=75;s.left=C.CON;g.offers=g.offers.filter(x=>x!==o);W.log(g,'deal',`Signed ${s.name}`,`About ${fmt(W.storeMean(s,g.week))} pallets a week on ${W.route(s.route).name} at $${s.rate}/pallet. Make sure the route has room.`)}}
   if(a==='decline'){g.offers=g.offers.filter(x=>x.id!==+arg)}
   if(a==='new'){if(!conf('new'))return;g=W.newGame();$('#modal').classList.remove('on')}
+  if(a==='extend'&&g.over){W.extend(g);$('#modal').classList.remove('on')}
   if(a==='new2'){g=W.newGame();$('#modal').classList.remove('on')}
   if(a==='close'&&!arg){$('#modal').classList.remove('on');return}
   renderAll();
